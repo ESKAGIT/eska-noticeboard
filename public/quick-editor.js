@@ -55,9 +55,7 @@
     ["image", "Picture 1", "--image"],
     ["imageLeft", "Picture 2", "--image-left"],
     ["imageRight", "Picture 3", "--image-right"],
-    ["image4", "Picture 4", "--image-4"],
-    ["image5", "Picture 5", "--image-5"],
-    ["image6", "Picture 6", "--image-6"],
+    ...carouselPictureKeys.slice(3).map((key, i) => [key, `Picture ${i + 4}`, `--image-${i + 4}`]),
     ["logo", "Logo", "--logo"],
     ["qr", "QR code", "--qr"]
   ];
@@ -99,9 +97,7 @@
     image: { Width: 520, Height: 360 },
     imageLeft: { Width: 520, Height: 360 },
     imageRight: { Width: 520, Height: 360 },
-    image4: { Width: 320, Height: 220 },
-    image5: { Width: 320, Height: 220 },
-    image6: { Width: 320, Height: 220 }
+    ...Object.fromEntries(carouselPictureKeys.slice(3).map((key) => [key, { Width: 320, Height: 220 }]))
   };
 
   const imageTargets = [
@@ -117,12 +113,7 @@
     [".photo-collage-item[data-image-key=\"image4\"]", "image4"],
     [".photo-collage-item[data-image-key=\"image5\"]", "image5"],
     [".photo-collage-item[data-image-key=\"image6\"]", "image6"],
-    [".photo-carousel-item[data-image-key=\"image\"]", "image"],
-    [".photo-carousel-item[data-image-key=\"imageLeft\"]", "imageLeft"],
-    [".photo-carousel-item[data-image-key=\"imageRight\"]", "imageRight"],
-    [".photo-carousel-item[data-image-key=\"image4\"]", "image4"],
-    [".photo-carousel-item[data-image-key=\"image5\"]", "image5"],
-    [".photo-carousel-item[data-image-key=\"image6\"]", "image6"],
+    ...carouselPictureKeys.map((key) => [`.photo-carousel-item[data-image-key="${key}"]`, key]),
     [".pt-photo", "image"],
     [".menu-photo-card:nth-child(1) .menu-photo", "image"],
     [".menu-photo-card:nth-child(2) .menu-photo", "imageLeft"],
@@ -531,7 +522,10 @@
 
   function markSelectedImage() {
     if (!panel) return;
+    const keys = pictureKeysFor(currentSlide()?.template);
+    if (carouselPictureKeys.includes(selectedImage) && !keys.includes(selectedImage)) selectedImage = "image";
     panel.querySelectorAll("[data-image-pick]").forEach((button) => {
+      button.hidden = carouselPictureKeys.includes(button.dataset.imagePick) && !keys.includes(button.dataset.imagePick);
       button.classList.toggle("active", button.dataset.imagePick === selectedImage);
     });
   }
@@ -921,6 +915,7 @@
     if (!panel) return;
     const slide = currentSlide();
     if (!slide) return;
+    markSelectedImage();
     const [, label] = imageInfo();
     const labelEl = panel.querySelector("[data-selected-image-label]");
     if (labelEl) labelEl.textContent = `${label} width`;
@@ -945,7 +940,6 @@
     if (y && document.activeElement !== y) y.value = parseNumber(slide, imageFieldKey("Y"), imageFallback("Y"));
     if (posX && document.activeElement !== posX) posX.value = parseNumber(slide, imageFieldKey("PosX"), imageFallback("PosX"));
     if (posY && document.activeElement !== posY) posY.value = parseNumber(slide, imageFieldKey("PosY"), imageFallback("PosY"));
-    markSelectedImage();
   }
 
   function boxInfo(name) {

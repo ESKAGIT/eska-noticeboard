@@ -601,15 +601,10 @@
         <div class="today-details"><strong>${escapeHtml(field(slide, "time", "Time"))}</strong><span>${escapeHtml(field(slide, "location", "Location"))}</span></div>
       `;
     } else if (slide.template === "collage" || slide.template === "carousel") {
-      const galleryImages = [
-        [image, "image"],
-        [field(slide, "imageLeft", ""), "imageLeft"],
-        [field(slide, "imageRight", ""), "imageRight"],
-        [field(slide, "image4", ""), "image4"],
-        [field(slide, "image5", ""), "image5"],
-        [field(slide, "image6", ""), "image6"]
-      ].filter(([src]) => src);
       const isCarousel = slide.template === "carousel";
+      const galleryImages = pictureKeysFor(slide.template)
+        .map((key) => [key === "image" && !isCarousel ? image : field(slide, key), key])
+        .filter(([src]) => src);
       const carouselSetting = (key, name, fallback = "") => {
         const value = field(slide, `carousel${key.charAt(0).toUpperCase()}${key.slice(1)}${name}`, fallback);
         return String(value).replace(/[^0-9.]/g, "");
@@ -628,7 +623,7 @@
       `).join("");
       content = `
         <div class="${isCarousel ? "photo-carousel" : "photo-collage"}"${isCarousel ? ` data-gallery-carousel data-gallery-count="${galleryImages.length}" data-gallery-interval="${Number(field(slide, "galleryInterval", 4000)) || 4000}" data-gallery-has-video="${carouselHasVideo}"` : ""}>
-          ${galleryItems || `<div class="gallery-empty">Add photos 1-6 in the editor</div>`}
+          ${galleryItems || `<div class="gallery-empty">Add photos in the editor</div>`}
         </div>
         ${copyBlock(slide)}
       `;
@@ -642,7 +637,8 @@
   window.editorForm = function editorForm(slide) {
     const options = templates.map((item) => `<option value="${item.id}" ${slide.template === item.id ? "selected" : ""}>${item.name}</option>`).join("");
     const animOptions = animations.map(([id, label]) => `<option value="${id}" ${slide.animation === id ? "selected" : ""}>${label}</option>`).join("");
-    const fields = ["eyebrow", "heading", "subheading", "body", "dateList", "menuItems", "date", "time", "location", "cta", "galleryInterval", "image", "imageLeft", "imageRight", "image4", "image5", "image6", "video", "logo", "background", "accent", "textColor", "panelColor", "textX", "textY", "textWidth", "headingSize", "subheadingSize", "bodySize"];
+    const pictureKeys = pictureKeysFor(slide.template);
+    const fields = ["eyebrow", "heading", "subheading", "body", "dateList", "menuItems", "date", "time", "location", "cta", "galleryInterval", ...pictureKeys, "video", "logo", "background", "accent", "textColor", "panelColor", "textX", "textY", "textWidth", "headingSize", "subheadingSize", "bodySize"];
     const splitUploadControls = slide.template === "course" ? `
         <section class="split-upload-panel" aria-label="Split reveal photo controls">
           <h3>Split reveal photos</h3>
@@ -653,14 +649,6 @@
           </div>
       </section>
     ` : "";
-    const carouselFields = [
-      ["image", "Media 1"],
-      ["imageLeft", "Media 2"],
-      ["imageRight", "Media 3"],
-      ["image4", "Media 4"],
-      ["image5", "Media 5"],
-      ["image6", "Media 6"]
-    ];
     const carouselFieldName = (key, name) => `carousel${key.charAt(0).toUpperCase()}${key.slice(1)}${name}`;
     const carouselMediaControls = slide.template === "carousel" ? `
       <section class="carousel-media-editor" aria-label="Carousel media timing and video trim">
@@ -668,7 +656,8 @@
           <div><h3>Carousel Media Timing</h3><p>Photos use their own display time. Videos play once from the trim start to the trim end, then the carousel moves on.</p></div>
         </div>
         <div class="carousel-media-slot-grid">
-          ${carouselFields.map(([key, label]) => {
+          ${pictureKeys.map((key, index) => {
+            const label = `Media ${index + 1}`;
             const source = field(slide, key, "");
             const isVideo = /\.(mp4|mov)(?:[?#]|$)/i.test(source);
             const photoDuration = Math.max(2, Number(field(slide, carouselFieldName(key, "Duration"), field(slide, "galleryInterval", "4000"))) / 1000 || 4);
@@ -730,13 +719,11 @@
         ${splitUploadControls}
         ${carouselMediaControls}
         <div class="upload-row">
-          <label>Upload image/video<input id="mediaUpload" type="file" accept="image/*,video/mp4,video/quicktime" ${slide.template === "collage" || slide.template === "carousel" ? "multiple" : ""}><small>${slide.template === "carousel" ? "Select photos and MP4/MOV videos together. They fill media 1-6 in order. Photos use the carousel time; each video plays once, then the next item appears." : slide.template === "collage" ? "Select several photos together. They fill picture 1-6 in order." : "For Apple TV, use MP4 video where possible."}</small></label>
+          <label>Upload image/video<input id="mediaUpload" type="file" accept="image/*,video/mp4,video/quicktime" ${slide.template === "collage" || slide.template === "carousel" ? "multiple" : ""}><small>${slide.template === "carousel" ? `Up to ${pictureKeys.length} photos or MP4/MOV videos.` : slide.template === "collage" ? "Select several photos together. They fill picture 1-6 in order." : "For Apple TV, use MP4 video where possible."}</small></label>
           <button class="secondary" id="applyToImage" data-upload-target="image" type="button">Use as ${slide.template === "carousel" ? "media 1" : "picture 1"}</button>
           <button class="secondary" id="applyToLeftImage" data-upload-target="imageLeft" type="button">Use as ${slide.template === "carousel" ? "media 2" : "picture 2"}</button>
           <button class="secondary" id="applyToRightImage" data-upload-target="imageRight" type="button">Use as ${slide.template === "carousel" ? "media 3" : "picture 3"}</button>
-          <button class="secondary" id="applyToImage4" data-upload-target="image4" type="button">Use as ${slide.template === "carousel" ? "media 4" : "picture 4"}</button>
-          <button class="secondary" id="applyToImage5" data-upload-target="image5" type="button">Use as ${slide.template === "carousel" ? "media 5" : "picture 5"}</button>
-          <button class="secondary" id="applyToImage6" data-upload-target="image6" type="button">Use as ${slide.template === "carousel" ? "media 6" : "picture 6"}</button>
+          ${pictureKeys.slice(3).map((key, i) => `<button class="secondary" id="applyToImage${i + 4}" data-upload-target="${key}" type="button">Use as ${slide.template === "carousel" ? "media" : "picture"} ${i + 4}</button>`).join("")}
           <button class="secondary" id="applyToLogo" data-upload-target="logo" type="button">Use as slide logo</button>
           <button class="secondary" id="applyToBackground" data-upload-target="background" type="button">Use as background</button>
           <button class="secondary" id="applyToVideo" data-upload-target="video" type="button">Use upload as video</button>
@@ -756,9 +743,7 @@
               <option value="image">Picture 1</option>
               <option value="imageLeft">Picture 2 / split left</option>
               <option value="imageRight">Picture 3 / split right</option>
-              <option value="image4">Picture 4</option>
-              <option value="image5">Picture 5</option>
-              <option value="image6">Picture 6</option>
+              ${pictureKeys.slice(3).map((key, i) => `<option value="${key}">Picture ${i + 4}</option>`).join("")}
               <option value="logo">Slide logo</option>
               <option value="background">Background</option>
               <option value="qr">QR code</option>
@@ -787,12 +772,10 @@
 
   const originalLabelFor = window.labelFor || labelFor;
   window.labelFor = function labelFor(key) {
+    if (carouselPictureKeys.indexOf(key) >= 3) return `Picture ${carouselPictureKeys.indexOf(key) + 1}`;
     return ({
       imageLeft: "Left split image",
       imageRight: "Right split image",
-      image4: "Picture 4",
-      image5: "Picture 5",
-      image6: "Picture 6",
       dateList: "Date list, one per line: date | title | details",
       menuItems: "Cafe menu, one per line: item | price | description",
       logo: "Slide logo",
@@ -949,8 +932,11 @@
     const input = document.querySelector("#mediaUpload");
     const files = Array.from(input ? input.files : []);
     if (!files.length) return showStatus("Choose a file first.", true);
-    const imageTargets = ["image", "imageLeft", "imageRight", "image4", "image5", "image6"];
+    const imageTargets = pictureKeysFor(slide.template);
     const startIndex = imageTargets.indexOf(target);
+    if (slide.template === "carousel" && startIndex >= 0 && files.length > imageTargets.length - startIndex) {
+      return showStatus(`Only ${imageTargets.length - startIndex} media slots available from this position. Choose fewer files.`, true);
+    }
     const targets = startIndex >= 0 && files.length > 1 && (slide.template === "collage" || slide.template === "carousel")
       ? files.slice(0, imageTargets.length - startIndex).map((_, index) => imageTargets[startIndex + index])
       : [target];
@@ -1105,11 +1091,7 @@
       slide.fields.location = "The Dojo Norwich";
       slide.fields.cta = "Ask reception";
     }
-    slide.fields.imageLeft = slide.fields.imageLeft || "";
-    slide.fields.imageRight = slide.fields.imageRight || "";
-    slide.fields.image4 = slide.fields.image4 || "";
-    slide.fields.image5 = slide.fields.image5 || "";
-    slide.fields.image6 = slide.fields.image6 || "";
+    for (const key of pictureKeysFor(templateId).slice(1)) slide.fields[key] = slide.fields[key] || "";
     slide.fields.logo = slide.fields.logo || "";
     slide.fields.background = slide.fields.background || "";
     slide.fields.accent = slide.fields.accent || "";

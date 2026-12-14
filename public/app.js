@@ -1,5 +1,12 @@
 const app = document.querySelector("#app");
 
+// The first three field names are part of the existing saved slide format.
+const slidePictureKeys = ["image", "imageLeft", "imageRight", "image4", "image5", "image6"];
+const carouselPictureKeys = [...slidePictureKeys, "image7", "image8"];
+function pictureKeysFor(template) {
+  return template === "carousel" ? carouselPictureKeys : slidePictureKeys;
+}
+
 const templates = [
   { id: "hero", name: "Logo Hero", category: "General notice", description: "Large logo, strong heading, and CTA." },
   { id: "notice", name: "Clean Notice", category: "Announcements", description: "Simple white/red announcement slide." },
@@ -10,7 +17,7 @@ const templates = [
   { id: "media", name: "Photo and Video", category: "Karate courses", description: "Picture plus video placeholder." },
   { id: "gallery", name: "Achievement Gallery", category: "Student achievements", description: "Photo-led congratulations slide." },
   { id: "collage", name: "Photo Collage", category: "General notice", description: "Up to six photos in an editable collage." },
-  { id: "carousel", name: "Photo Carousel", category: "General notice", description: "Up to six photos shown one after another before the next slide." },
+  { id: "carousel", name: "Photo Carousel", category: "General notice", description: "Up to eight photos or videos, played in order before the next slide." },
   { id: "results", name: "Competition Results", category: "Competitions", description: "Podium-style medal and result reveal." },
   { id: "achievement", name: "Student Achievement", category: "Student achievements", description: "A spotlight moment for a student success." },
   { id: "launch", name: "New Class Launch", category: "New class launches", description: "A strong introduction for a new class or programme." },
@@ -477,11 +484,7 @@ function createSlideFromTemplate(templateId) {
       location: template.id === "dates" ? "Sun 2 Aug | Open Training | Ask reception" : "",
       cta: "Add action",
       image: "/assets/eska-logo-exact.svg",
-      imageLeft: "",
-      imageRight: "",
-      image4: "",
-      image5: "",
-      image6: "",
+      ...Object.fromEntries(pictureKeysFor(template.id).slice(1).map((key) => [key, ""])),
       galleryInterval: "4000",
       video: ""
     }
