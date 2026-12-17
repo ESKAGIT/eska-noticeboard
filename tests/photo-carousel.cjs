@@ -34,6 +34,30 @@ async function mock(route) {
   return route.fulfill({ path: path.join(root, file) });
 }
 
+async function checkDissolve(page, route, reducedMotion) {
+  await page.emulateMedia({ reducedMotion });
+  await page.goto("https://eska.test/" + route);
+  const gallery = page.locator("#screenStage .photo-carousel");
+  await gallery.evaluate((el) => Promise.all([...el.querySelectorAll("img")].map((img) => img.decode())));
+  await page.clock.fastForward(5000);
+  await gallery.locator(".is-active[data-image-key=imageLeft]").waitFor();
+  const sample = await gallery.evaluate((el) => {
+    const [first, second] = el.children;
+    const transitions = el.getAnimations({ subtree: true }).filter((a) => a.transitionProperty === "opacity");
+    const at = (ms) => {
+      for (const a of transitions) {
+        a.pause();
+        a.currentTime = ms;
+      }
+      return [first, second].map((item) => Number(getComputedStyle(item).opacity));
+    };
+    return { middle: at(500), end: at(1000), top: getComputedStyle(second).zIndex };
+  });
+  assert.equal(sample.top, "1");
+  assert.deepEqual(sample.middle, reducedMotion === "reduce" ? [0, 1] : [1, 0.5]);
+  assert.deepEqual(sample.end, [0, 1]);
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -49,11 +73,15 @@ async function mock(route) {
     await last.waitFor({ state: "attached" });
     assert.equal(uploads, 8);
     assert.equal(await page.locator("#mediaLibraryTarget option[value=image8]").count(), 1);
+    const transition = page.locator('select[data-field="galleryTransition"]');
+    assert.equal(await transition.inputValue(), "standard");
+    await transition.selectOption("soft");
     const toggle = page.locator("#quickTextEditor [data-quick-toggle]");
     if (await toggle.textContent() === "Show") await toggle.click();
     for (const key of ["image7", "image8"]) {
       await page.locator("[data-image-pick=" + key + "]").click();
       assert.equal(await page.locator(".preview-wrap .photo-carousel-item.is-active").getAttribute("data-image-key"), key);
+      assert.equal(await page.locator(".preview-wrap .photo-carousel-item.is-active").evaluate((el) => getComputedStyle(el).opacity), "1");
     }
     const save = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().endsWith("/api/noticeboard"));
     await page.locator('[data-image-control="Width"]').fill("650");
@@ -69,6 +97,7 @@ async function mock(route) {
     assert.equal(Number(fields.carouselImage8Duration), 6000);
     await page.reload();
     await last.waitFor({ state: "attached" });
+    assert.equal(await transition.inputValue(), "soft");
     assert.equal(await last.evaluate((el) => getComputedStyle(el).width), "650px");
     await page.locator('.slide-list-item[data-id="collage"]').click();
     await page.locator("[data-image-pick=image8]").waitFor({ state: "hidden" });
@@ -85,8 +114,11 @@ async function mock(route) {
       await page.clock.fastForward(1);
     }
     await page.locator('#screenStage [data-slide-id="collage"]').waitFor();
+    await checkDissolve(page, "screen", "no-preference");
+    await checkDissolve(page, "screen?usb-export=1", "no-preference");
+    await checkDissolve(page, "screen?usb-export=1", "reduce");
     assert.deepEqual(errors, []);
-    console.log("Eight uploads, preview, sizing, save/reload, timing, advance and six-slot collage passed.");
+    console.log("Eight uploads, preview, sizing, save/reload, timing, advance, collage, TV and USB fades and reduced motion passed.");
   } finally {
     await browser.close();
   }

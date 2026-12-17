@@ -602,6 +602,7 @@
       `;
     } else if (slide.template === "collage" || slide.template === "carousel") {
       const isCarousel = slide.template === "carousel";
+      const transition = field(slide, "galleryTransition") === "soft" ? "soft" : "standard";
       const galleryImages = pictureKeysFor(slide.template)
         .map((key) => [key === "image" && !isCarousel ? image : field(slide, key), key])
         .filter(([src]) => src);
@@ -622,7 +623,7 @@
         </figure>
       `).join("");
       content = `
-        <div class="${isCarousel ? "photo-carousel" : "photo-collage"}"${isCarousel ? ` data-gallery-carousel data-gallery-count="${galleryImages.length}" data-gallery-interval="${Number(field(slide, "galleryInterval", 4000)) || 4000}" data-gallery-has-video="${carouselHasVideo}"` : ""}>
+        <div class="${isCarousel ? "photo-carousel" : "photo-collage"}"${isCarousel ? ` data-gallery-carousel data-gallery-transition="${transition}" data-gallery-count="${galleryImages.length}" data-gallery-interval="${Number(field(slide, "galleryInterval", 4000)) || 4000}" data-gallery-has-video="${carouselHasVideo}"` : ""}>
           ${galleryItems || `<div class="gallery-empty">Add photos in the editor</div>`}
         </div>
         ${copyBlock(slide)}
@@ -655,6 +656,12 @@
         <div class="carousel-media-editor-head">
           <div><h3>Carousel Media Timing</h3><p>Photos use their own display time. Videos play once from the trim start to the trim end, then the carousel moves on.</p></div>
         </div>
+        <label class="carousel-transition">Photo transition
+          <select data-field="galleryTransition">
+            <option value="standard">Standard</option>
+            <option value="soft" ${field(slide, "galleryTransition") === "soft" ? "selected" : ""}>Soft crossfade (1 second)</option>
+          </select>
+        </label>
         <div class="carousel-media-slot-grid">
           ${pictureKeys.map((key, index) => {
             const label = `Media ${index + 1}`;

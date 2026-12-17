@@ -434,6 +434,26 @@
   z-index: 1;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .photo-carousel[data-gallery-transition="soft"]:not([data-gallery-editing="true"]) {
+    --photo-dissolve: 1s;
+  }
+}
+
+/* Hold the old photo underneath the incoming one so the frame never shows through. */
+.photo-carousel[data-gallery-transition="soft"] > .photo-carousel-item:not(.is-active) {
+  transition: opacity 0s linear var(--photo-dissolve, 0s) !important;
+}
+
+.photo-carousel[data-gallery-transition="soft"] > .photo-carousel-item.is-active {
+  transition: opacity var(--photo-dissolve, 0s) ease-in-out !important;
+}
+
+.carousel-transition {
+  max-width: 320px;
+  margin-bottom: 16px;
+}
+
 .carousel-media-editor {
   margin: 18px 0;
   padding: 18px;
